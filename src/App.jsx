@@ -244,6 +244,7 @@ export default function App() {
   const [credit, setCredit] = useState({ show: true, avatar: null, name: "", label: "credits" });
   const [scale, setScale] = useState(0.3);
   const [busy, setBusy] = useState(false);
+  const [duration, setDuration] = useState(8);
 
   const stageRef = useRef(null);
   const nodeRef = useRef(null);
@@ -276,6 +277,60 @@ export default function App() {
       const a = document.createElement("a");
       a.download = `${mode}-${Date.now()}.png`;
       a.href = url;
+      a.click();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const exportVideo = async () => {
+    setBusy(true);
+    try {
+      const opts = { width: w, height: h, pixelRatio: 1, cacheBust: true, style: { transform: "none" } };
+      await toPng(nodeRef.current, opts); // warm up fonts/images
+      const url = await toPng(nodeRef.current, opts);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+      const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
+      if (!mime) {
+        alert("This browser can't record video. Try the latest Chrome or Edge.");
+        return;
+      }
+      const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+
+      const recorder = new MediaRecorder(canvas.captureStream(30), {
+        mimeType: mime,
+        videoBitsPerSecond: 8_000_000,
+      });
+      const chunks = [];
+      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      const stopped = new Promise((res) => (recorder.onstop = res));
+
+      let running = true;
+      const tick = () => {
+        if (!running) return;
+        ctx.drawImage(img, 0, 0, w, h); // keeps frames flowing
+        requestAnimationFrame(tick);
+      };
+      recorder.start();
+      tick();
+      await new Promise((r) => setTimeout(r, duration * 1000));
+      running = false;
+      recorder.stop();
+      await stopped;
+
+      const a = document.createElement("a");
+      a.download = `reel-${Date.now()}.${ext}`;
+      a.href = URL.createObjectURL(new Blob(chunks, { type: mime }));
       a.click();
     } finally {
       setBusy(false);
@@ -464,6 +519,31 @@ export default function App() {
         >
           {busy ? "Saving…" : "Download PNG"}
         </button>
+
+        {mode === "reel" && (
+          <div className="mt-3 space-y-3">
+            <Segmented
+              value={duration}
+              onChange={setDuration}
+              options={[
+                [5, "5s"],
+                [8, "8s"],
+                [15, "15s"],
+                [30, "30s"],
+              ]}
+            />
+            <button
+              onClick={exportVideo}
+              disabled={busy}
+              className="w-full cursor-pointer rounded-xl border border-bone py-3 text-base font-semibold text-bone transition-colors hover:bg-bone hover:text-ink disabled:opacity-50"
+            >
+              {busy ? "Please wait…" : "Download video (mp4)"}
+            </button>
+            <p className="text-center text-xs text-mute">
+              Keep this tab open while it records ({duration}s).
+            </p>
+          </div>
+        )}
         <p className="mt-2 text-center text-xs text-mute">
           {w} × {h}px
         </p>
