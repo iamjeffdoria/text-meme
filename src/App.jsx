@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
+import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import "@fontsource-variable/outfit";
 import "@fontsource-variable/lora";
 import "@fontsource-variable/space-grotesk";
@@ -293,44 +294,60 @@ export default function App() {
       img.src = url;
       await img.decode();
 
+      const vw = 720;
+      const vh = Math.round((h * 720) / w / 2) * 2;
       const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, w, h);
+      canvas.width = vw;
+      canvas.height = vh;
+      canvas.getContext("2d").drawImage(img, 0, 0, vw, vh);
 
-      const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
-      const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
-      if (!mime) {
-        alert("This browser can't record video. Try the latest Chrome or Edge.");
+      if (typeof VideoEncoder === "undefined") {
+        alert("This browser can't encode video. Use the latest Chrome or Edge.");
         return;
       }
-      const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
 
-      const recorder = new MediaRecorder(canvas.captureStream(30), {
-        mimeType: mime,
-        videoBitsPerSecond: 8_000_000,
-      });
-      const chunks = [];
-      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      const stopped = new Promise((res) => (recorder.onstop = res));
-
-      let running = true;
-      const tick = () => {
-        if (!running) return;
-        ctx.drawImage(img, 0, 0, w, h); // keeps frames flowing
-        requestAnimationFrame(tick);
+      const fps = 24;
+      const config = {
+        codec: "avc1.640028",
+        width: vw,
+        height: vh,
+        bitrate: 2_000_000,
+        framerate: fps,
+        hardwareAcceleration: "prefer-software",
       };
-      recorder.start();
-      tick();
-      await new Promise((r) => setTimeout(r, duration * 1000));
-      running = false;
-      recorder.stop();
-      await stopped;
+      const support = await VideoEncoder.isConfigSupported(config);
+      if (!support.supported) {
+        alert("This browser can't encode H.264 video. Use the latest Chrome or Edge.");
+        return;
+      }
+
+      const muxer = new Muxer({
+        target: new ArrayBufferTarget(),
+        video: { codec: "avc", width: vw, height: vh },
+        fastStart: "in-memory",
+      });
+      const encoder = new VideoEncoder({
+        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        error: (e) => console.error(e),
+      });
+      encoder.configure(config);
+
+      const total = fps * duration;
+      for (let i = 0; i < total; i++) {
+        const frame = new VideoFrame(canvas, {
+          timestamp: Math.round((i * 1_000_000) / fps),
+          duration: Math.round(1_000_000 / fps),
+        });
+        encoder.encode(frame, { keyFrame: i % fps === 0 });
+        frame.close();
+        if (encoder.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 5));
+      }
+      await encoder.flush();
+      muxer.finalize();
 
       const a = document.createElement("a");
-      a.download = `reel-${Date.now()}.${ext}`;
-      a.href = URL.createObjectURL(new Blob(chunks, { type: mime }));
+      a.download = `reel-${Date.now()}.mp4`;
+      a.href = URL.createObjectURL(new Blob([muxer.target.buffer], { type: "video/mp4" }));
       a.click();
     } finally {
       setBusy(false);
@@ -540,7 +557,7 @@ export default function App() {
               {busy ? "Please wait…" : "Download video (mp4)"}
             </button>
             <p className="text-center text-xs text-mute">
-              Keep this tab open while it records ({duration}s).
+              Makes a {duration}s video, 720×1280.
             </p>
           </div>
         )}
