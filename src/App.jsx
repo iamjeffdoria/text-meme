@@ -20,6 +20,8 @@ const DEFAULTS = {
   reel: {
     bg: "#4a4540",
     fg: "#ffffff",
+    strokeColor: "#000000",
+    strokeWidth: 0,
     image: null,
     dim: 55,
     font: "Outfit",
@@ -32,6 +34,8 @@ const DEFAULTS = {
   post: {
     bg: "#ffffff",
     fg: "#111111",
+    strokeColor: "#ffffff",
+    strokeWidth: 0,
     image: null,
     dim: 40,
     font: "Outfit",
@@ -181,6 +185,8 @@ function MemeCanvas({ mode, s, text, credit, nodeRef, scale, w, h }) {
                 whiteSpace: "pre-wrap",
                 overflowWrap: "anywhere",
                 fontWeight: 400,
+                WebkitTextStroke: s.strokeWidth ? `${s.strokeWidth}px ${s.strokeColor}` : undefined,
+                paintOrder: "stroke fill",
               }}
             >
               {text || "Type your text…"}
@@ -442,6 +448,28 @@ export default function App() {
               <option key={f}>{f}</option>
             ))}
           </select>
+          <label className="flex items-center gap-3 text-sm text-mute">
+            <span className="w-14">Outline</span>
+            <input
+              type="range"
+              min="0"
+              max="20"
+              value={s.strokeWidth}
+              onChange={(e) => set({ strokeWidth: +e.target.value })}
+              className="flex-1 accent-[#e9e3d8]"
+            />
+            <span className="w-8 text-right">{s.strokeWidth}</span>
+          </label>
+          <label className="flex items-center gap-3 text-sm text-mute">
+            <span className="w-14">Color</span>
+            <input
+              type="color"
+              value={s.strokeColor}
+              onChange={(e) => set({ strokeColor: e.target.value })}
+              className="size-8 cursor-pointer rounded-full border-0 bg-transparent p-0"
+              aria-label="Text outline color"
+            />
+          </label>
         </Group>
 
         <Group title="Background">
