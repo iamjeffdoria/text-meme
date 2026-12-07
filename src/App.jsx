@@ -43,9 +43,18 @@ const DEFAULTS = {
   },
 };
 
+const POST_SIZES = [
+  { id: "4:5", label: "Portrait", size: [1080, 1350] },
+  { id: "1:1", label: "Square", size: [1080, 1080] },
+  { id: "3:4", label: "Grid", size: [1080, 1440] },
+  { id: "2:3", label: "Tall", size: [1080, 1620] },
+  { id: "9:16", label: "Story", size: [1080, 1920] },
+  { id: "16:9", label: "Landscape", size: [1920, 1080] },
+];
+
 const DIMENSIONS = {
   reel: { "9:16": [1080, 1920] },
-  post: { "4:5": [1080, 1350], "1:1": [1080, 1080] },
+  post: Object.fromEntries(POST_SIZES.map((p) => [p.id, p.size])),
 };
 
 function contrast(hex) {
@@ -208,6 +217,29 @@ function Segmented({ value, options, onChange }) {
           }`}
         >
           {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SizePicker({ value, options, onChange }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {options.map(({ id, label, size }) => (
+        <button
+          key={id}
+          onClick={() => onChange(id)}
+          className={`cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors ${
+            value === id
+              ? "border-bone bg-bone text-ink"
+              : "border-line text-mute hover:border-mute hover:text-bone"
+          }`}
+        >
+          <div className="text-sm font-medium">{label}</div>
+          <div className="text-xs opacity-70">
+            {id} · {size[0]}×{size[1]}
+          </div>
         </button>
       ))}
     </div>
@@ -518,13 +550,10 @@ export default function App() {
               Show music player controls
             </label>
           ) : (
-            <Segmented
+            <SizePicker
               value={s.ratio}
               onChange={(v) => set({ ratio: v })}
-              options={[
-                ["4:5", "Portrait 4:5"],
-                ["1:1", "Square 1:1"],
-              ]}
+              options={POST_SIZES}
             />
           )}
         </Group>
