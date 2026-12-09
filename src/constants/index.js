@@ -42,6 +42,11 @@ export const DEFAULTS = {
     player: false,
     ratio: "4:5",
   },
+  chat: {
+    theme: "dark",
+    size: 46,
+    ratio: "4:5",
+  },
 };
 
 export const POST_SIZES = [
@@ -53,7 +58,29 @@ export const POST_SIZES = [
   { id: "16:9", label: "Landscape", size: [1920, 1080] },
 ];
 
+const POST_DIMENSIONS = Object.fromEntries(POST_SIZES.map((p) => [p.id, p.size]));
+
 export const DIMENSIONS = {
   reel: { "9:16": [1080, 1920] },
-  post: Object.fromEntries(POST_SIZES.map((p) => [p.id, p.size])),
+  post: POST_DIMENSIONS,
+  chat: POST_DIMENSIONS,
+};
+
+export const CHAT_THEMES = {
+  dark: {
+    bg: "#000000",
+    text: "#ffffff",
+    muted: "#9a9a9f",
+    line: "#262626",
+    bubbleIn: "#303030",
+    bubbleOut: "#0084ff",
+  },
+  light: {
+    bg: "#ffffff",
+    text: "#050505",
+    muted: "#65676b",
+    line: "#e4e6eb",
+    bubbleIn: "#e9e9eb",
+    bubbleOut: "#0084ff",
+  },
 };
