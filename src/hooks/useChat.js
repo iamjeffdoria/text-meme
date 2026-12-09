@@ -11,16 +11,36 @@ export default function useChat() {
   const nextId = useRef(INITIAL_MESSAGES.length + 1);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [profile, setProfile] = useState({ name: "Name", status: "Active now", avatar: null });
+  const [limitHit, setLimitHit] = useState(false);
 
   const addMessage = (from) => {
     const id = nextId.current++;
     setMessages((prev) => [...prev, { id, from, text: "" }]);
   };
 
-  const updateMessage = (id, patch) =>
+  const updateMessage = (id, patch) => {
+    setLimitHit(false);
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  };
 
-  const removeMessage = (id) => setMessages((prev) => prev.filter((m) => m.id !== id));
+  const removeMessage = (id) => {
+    setLimitHit(false);
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+  };
 
-  return { messages, profile, setProfile, addMessage, updateMessage, removeMessage };
+  const rejectChange = (lastGood) => {
+    setMessages(lastGood);
+    setLimitHit(true);
+  };
+
+  return {
+    messages,
+    profile,
+    setProfile,
+    limitHit,
+    rejectChange,
+    addMessage,
+    updateMessage,
+    removeMessage,
+  };
 }

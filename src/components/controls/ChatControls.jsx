@@ -6,10 +6,12 @@ const inputClass =
   "w-full rounded-lg border border-line bg-ink p-2.5 text-sm outline-none focus:border-bone";
 
 const addClass =
-  "flex-1 cursor-pointer rounded-lg border border-line px-3 py-2 text-sm hover:border-mute";
+  "flex-1 cursor-pointer rounded-lg border border-line px-3 py-2 text-sm hover:border-mute disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line";
 
 export default function ChatControls({ chat, s, set }) {
-  const { messages, profile, setProfile, addMessage, updateMessage, removeMessage } = chat;
+  const { messages, profile, setProfile, limitHit, addMessage, updateMessage, removeMessage } =
+    chat;
+  const blocked = limitHit || messages.some((m) => !m.text.trim());
 
   return (
     <>
@@ -44,13 +46,18 @@ export default function ChatControls({ chat, s, set }) {
           </div>
         ))}
         <div className="flex gap-2">
-          <button onClick={() => addMessage("them")} className={addClass}>
+          <button onClick={() => addMessage("them")} disabled={blocked} className={addClass}>
             + Them
           </button>
-          <button onClick={() => addMessage("me")} className={addClass}>
+          <button onClick={() => addMessage("me")} disabled={blocked} className={addClass}>
             + Me
           </button>
         </div>
+        {limitHit && (
+          <p className="text-xs text-mute">
+            No more space. Remove a message, lower the size, or pick a taller ratio.
+          </p>
+        )}
       </Group>
 
       <Group title="Contact">

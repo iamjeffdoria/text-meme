@@ -57,6 +57,7 @@ export default function ChatCanvas({ s, chat, nodeRef, scale, w, h }) {
           profile={chat.profile}
           theme={theme}
           size={s.size}
+          onReject={chat.rejectChange}
         />
         <InputBar theme={theme} />
       </div>

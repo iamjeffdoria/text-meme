@@ -1,12 +1,33 @@
+import { useLayoutEffect, useRef } from "react";
 import ChatAvatar from "./ChatAvatar";
 
 const AVATAR = 80;
 
-export default function ChatMessages({ messages, profile, theme, size }) {
+export default function ChatMessages({ messages, profile, theme, size, onReject }) {
+  const ref = useRef(null);
+  const lastGood = useRef(messages);
+  const prev = useRef({ messages, overflow: false });
   const visible = messages.filter((m) => m.text.trim());
+
+  // Runs before paint. If a message change overflows the chat, undo it
+  // by restoring the last snapshot that fit. Size/ratio changes are not undone.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const overflow = el.scrollHeight > el.clientHeight + 1;
+    const changed = prev.current.messages !== messages;
+
+    if (overflow && changed && !prev.current.overflow && lastGood.current !== messages) {
+      onReject(lastGood.current);
+      return;
+    }
+
+    if (!overflow) lastGood.current = messages;
+    prev.current = { messages, overflow };
+  });
 
   return (
     <div
+      ref={ref}
       style={{
         flex: 1,
         minHeight: 0,
