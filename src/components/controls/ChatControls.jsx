@@ -1,6 +1,7 @@
 import Group from "../ui/Group";
 import Segmented from "../ui/Segmented";
 import FileButton from "../ui/FileButton";
+import MessageRow from "./MessageRow";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-ink p-2.5 text-sm outline-none focus:border-bone";
@@ -17,33 +18,13 @@ export default function ChatControls({ chat, s, set }) {
     <>
       <Group title="Conversation">
         {messages.map((m) => (
-          <div key={m.id} className="space-y-2 rounded-lg border border-line p-2">
-            <div className="flex items-center gap-2">
-              <div className="flex-1">
-                <Segmented
-                  value={m.from}
-                  onChange={(v) => updateMessage(m.id, { from: v })}
-                  options={[
-                    ["them", "Them"],
-                    ["me", "Me"],
-                  ]}
-                />
-              </div>
-              <button
-                onClick={() => removeMessage(m.id)}
-                className="cursor-pointer px-2 text-sm text-mute hover:text-bone"
-              >
-                Remove
-              </button>
-            </div>
-            <textarea
-              value={m.text}
-              onChange={(e) => updateMessage(m.id, { text: e.target.value })}
-              rows={2}
-              placeholder="Message"
-              className={`${inputClass} resize-none`}
-            />
-          </div>
+          <MessageRow
+            key={m.id}
+            message={m}
+            inputClass={inputClass}
+            onChange={(patch) => updateMessage(m.id, patch)}
+            onRemove={() => removeMessage(m.id)}
+          />
         ))}
         <div className="flex gap-2">
           <button onClick={() => addMessage("them")} disabled={blocked} className={addClass}>
