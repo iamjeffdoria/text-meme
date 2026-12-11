@@ -33,12 +33,15 @@ export default function useChat() {
     setLimitHit(true);
   };
 
+  const clearLimit = () => setLimitHit(false);
+
   return {
     messages,
     profile,
     setProfile,
     limitHit,
     rejectChange,
+    clearLimit,
     addMessage,
     updateMessage,
     removeMessage,

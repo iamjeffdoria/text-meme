@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Group from "../ui/Group";
 import Segmented from "../ui/Segmented";
 import FileButton from "../ui/FileButton";
@@ -10,9 +11,22 @@ const addClass =
   "flex-1 cursor-pointer rounded-lg border border-line px-3 py-2 text-sm hover:border-mute disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line";
 
 export default function ChatControls({ chat, s, set }) {
-  const { messages, profile, setProfile, limitHit, addMessage, updateMessage, removeMessage } =
-    chat;
+  const {
+    messages,
+    profile,
+    setProfile,
+    limitHit,
+    clearLimit,
+    addMessage,
+    updateMessage,
+    removeMessage,
+  } = chat;
   const blocked = limitHit || messages.some((m) => !m.text.trim());
+
+  // Changing size or ratio changes how much room there is, so unlock "add".
+  useEffect(() => {
+    clearLimit();
+  }, [s.size, s.ratio]);
 
   return (
     <>
